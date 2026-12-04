@@ -1,0 +1,13 @@
+# Entorno virtual
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Datos locales del usuario
+historial.json
+
+# Editor
+.vscode/
+.idea/
