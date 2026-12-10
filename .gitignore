@@ -11,3 +11,6 @@ historial.json
 # Editor
 .vscode/
 .idea/
+
+# Clave de la API (nunca se sube)
+.env
