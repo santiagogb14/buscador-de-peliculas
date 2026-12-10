@@ -14,6 +14,25 @@ from dotenv import load_dotenv
 URL_BASE = "https://www.omdbapi.com/"
 TIMEOUT_SEGUNDOS = 10
 
+VALOR_AUSENTE = "N/A"
+
+CAMPOS_FICHA = {
+    "anio": "Year",
+    "clasificacion": "Rated",
+    "duracion": "Runtime",
+    "generos": "Genre",
+    "director": "Director",
+    "actores": "Actors",
+    "sinopsis": "Plot",
+    "premios": "Awards",
+}
+
+NOMBRES_FUENTES = {
+    "Internet Movie Database": "IMDb",
+    "Rotten Tomatoes": "Rotten Tomatoes",
+    "Metacritic": "Metacritic",
+}
+
 load_dotenv()
 
 
@@ -126,3 +145,69 @@ def buscar_peliculas(titulo, anio=None):
         return []
 
     return [_simplificar_resultado(pelicula) for pelicula in datos["Search"]]
+
+
+def _limpiar(valor):
+    """Convierte el marcador de dato ausente de OMDb en None.
+
+    Args:
+        valor: Texto tal como lo devuelve OMDb, o None.
+
+    Returns:
+        El mismo valor, o None si OMDb lo marca como "N/A".
+    """
+    return None if valor == VALOR_AUSENTE else valor
+
+
+def _extraer_calificaciones(calificaciones):
+    """Ordena las calificaciones de la película por fuente.
+
+    Args:
+        calificaciones: Lista de diccionarios con las claves "Source"
+            y "Value", como la devuelve OMDb.
+
+    Returns:
+        Diccionario con una clave por cada fuente de NOMBRES_FUENTES.
+        El valor es el texto de la calificación (por ejemplo "83%")
+        o None si OMDb no la informa.
+    """
+    encontradas = {item["Source"]: item["Value"] for item in calificaciones}
+    return {
+        nombre: encontradas.get(fuente_omdb)
+        for fuente_omdb, nombre in NOMBRES_FUENTES.items()
+    }
+
+
+def _simplificar_pelicula(datos):
+    """Reduce los datos de una película a los campos que usa el programa.
+
+    Args:
+        datos: Diccionario de una película tal como lo devuelve OMDb.
+
+    Returns:
+        Diccionario con "imdb_id", "titulo", los campos de CAMPOS_FICHA
+        (None si faltan) y "calificaciones".
+    """
+    ficha = {"imdb_id": datos["imdbID"], "titulo": datos["Title"]}
+    for clave, campo_omdb in CAMPOS_FICHA.items():
+        ficha[clave] = _limpiar(datos.get(campo_omdb))
+    ficha["calificaciones"] = _extraer_calificaciones(
+        datos.get("Ratings", [])
+    )
+    return ficha
+
+
+def obtener_pelicula(imdb_id):
+    """Obtiene la ficha completa de una película por su ID de IMDb.
+
+    Args:
+        imdb_id: Identificador de IMDb, por ejemplo "tt0133093".
+
+    Returns:
+        Diccionario simplificado (ver _simplificar_pelicula).
+
+    Raises:
+        ErrorOmdb: Si la consulta falla o el identificador no existe.
+    """
+    datos = _consultar({"i": imdb_id, "plot": "short"})
+    return _simplificar_pelicula(datos)
