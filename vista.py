@@ -127,3 +127,14 @@ def mostrar_aviso(mensaje):
         mensaje: Texto del aviso.
     """
     consola.print(f"[yellow]{escape(mensaje)}[/yellow]")
+
+def mostrar_menu(opciones):
+    """Muestra las opciones del menú principal.
+
+    Args:
+        opciones: Lista de tuplas (clave, descripción), por ejemplo
+            [("1", "Buscar película"), ("0", "Salir")].
+    """
+    consola.print("\n[bold]Buscador de películas[/bold]")
+    for clave, descripcion in opciones:
+        consola.print(f"  [cyan]{clave}[/cyan]. {escape(descripcion)}")
