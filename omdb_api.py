@@ -33,6 +33,13 @@ NOMBRES_FUENTES = {
     "Metacritic": "Metacritic",
 }
 
+MENSAJES_ERROR = {
+    "Invalid API key!": "La clave de OMDb no es válida.",
+    "Too many results.": "Demasiados resultados. Sé más específico.",
+    "Request limit reached!": "Se alcanzó el límite diario de OMDb.",
+    "Incorrect IMDb ID.": "Identificador de película inválido.",
+}
+
 load_dotenv()
 
 
@@ -99,7 +106,9 @@ def _consultar(parametros):
         mensaje = datos.get("Error", "error desconocido")
         if mensaje == "Movie not found!":
             raise NoEncontrado("No se encontraron resultados.")
-        raise ErrorOmdb(f"OMDb informó un error: {mensaje}")
+        raise ErrorOmdb(
+            MENSAJES_ERROR.get(mensaje, f"OMDb informó un error: {mensaje}")
+        )
 
     return datos
 

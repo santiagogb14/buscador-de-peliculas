@@ -139,4 +139,5 @@ def exportar_csv(entradas):
             escritor.writerows(filas)
     except OSError as error:
         raise ErrorHistorial("No se pudo exportar el historial.") from error
+
     return ARCHIVO_CSV
