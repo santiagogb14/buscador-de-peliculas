@@ -138,3 +138,31 @@ def mostrar_menu(opciones):
     consola.print("\n[bold]Buscador de películas[/bold]")
     for clave, descripcion in opciones:
         consola.print(f"  [cyan]{clave}[/cyan]. {escape(descripcion)}")
+
+
+def mostrar_historial(entradas):
+    """Muestra el historial de consultas, de la más reciente a la más
+    antigua.
+
+    Args:
+        entradas: Lista no vacía de entradas, como la devuelve
+            historial.cargar_historial.
+    """
+    fuentes = list(entradas[0]["calificaciones"])
+
+    tabla = Table(title="Historial de consultas")
+    tabla.add_column("Fecha")
+    tabla.add_column("Título", style="bold")
+    tabla.add_column("Año", justify="center")
+    for fuente in fuentes:
+        tabla.add_column(fuente, justify="right")
+
+    for entrada in reversed(entradas):
+        valores = [_texto(entrada["calificaciones"][f]) for f in fuentes]
+        tabla.add_row(
+            _texto(entrada["fecha"]),
+            _texto(entrada["titulo"]),
+            _texto(entrada["anio"]),
+            *valores,
+        )
+    consola.print(tabla)    

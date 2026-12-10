@@ -1,16 +1,22 @@
 """Programa principal: buscador de películas por consola.
 
 Muestra un menú, pide los datos al usuario y coordina los módulos
-omdb_api (consulta de datos) y vista (presentación en pantalla).
+omdb_api (consulta de datos), historial (persistencia) y vista
+(presentación en pantalla).
 """
 
+import historial
 import omdb_api
 import vista
 
 OPCION_BUSCAR = "1"
+OPCION_HISTORIAL = "2"
+OPCION_EXPORTAR = "3"
 OPCION_SALIR = "0"
 OPCIONES_MENU = [
     (OPCION_BUSCAR, "Buscar película"),
+    (OPCION_HISTORIAL, "Ver historial de consultas"),
+    (OPCION_EXPORTAR, "Exportar historial a CSV"),
     (OPCION_SALIR, "Salir"),
 ]
 
@@ -70,11 +76,12 @@ def elegir_pelicula(peliculas):
 def buscar_y_mostrar():
     """Ejecuta el flujo completo de búsqueda de una película.
 
-    Pide título y año, muestra los resultados, deja elegir uno y
-    muestra su ficha con las calificaciones.
+    Pide título y año, muestra los resultados, deja elegir uno, muestra
+    su ficha con las calificaciones y la registra en el historial.
 
     Raises:
         omdb_api.ErrorOmdb: Si falla alguna consulta a la API.
+        historial.ErrorHistorial: Si no se puede guardar el historial.
     """
     titulo = pedir_titulo()
     anio = pedir_anio()
@@ -91,6 +98,39 @@ def buscar_y_mostrar():
 
     ficha = omdb_api.obtener_pelicula(elegida["imdb_id"])
     vista.mostrar_ficha(ficha)
+    historial.registrar_consulta(ficha)
+
+
+def ver_historial():
+    """Muestra el historial de consultas guardado.
+
+    Raises:
+        historial.ErrorHistorial: Si no se puede leer el historial.
+    """
+    entradas = historial.cargar_historial()
+    if not entradas:
+        vista.mostrar_aviso("Todavía no consultaste ninguna película.")
+        return
+    vista.mostrar_historial(entradas)
+
+
+def exportar_historial():
+    """Exporta el historial a un archivo CSV e informa dónde quedó.
+
+    Raises:
+        historial.ErrorHistorial: Si no hay consultas o falla la
+            lectura o la escritura de los archivos.
+    """
+    entradas = historial.cargar_historial()
+    ruta = historial.exportar_csv(entradas)
+    vista.mostrar_aviso(f"Historial exportado a: {ruta}")
+
+
+ACCIONES = {
+    OPCION_BUSCAR: buscar_y_mostrar,
+    OPCION_HISTORIAL: ver_historial,
+    OPCION_EXPORTAR: exportar_historial,
+}
 
 
 def main():
@@ -103,13 +143,15 @@ def main():
             vista.mostrar_aviso("¡Hasta luego!")
             break
 
-        if opcion == OPCION_BUSCAR:
-            try:
-                buscar_y_mostrar()
-            except omdb_api.ErrorOmdb as error:
-                vista.mostrar_error(str(error))
-        else:
+        accion = ACCIONES.get(opcion)
+        if accion is None:
             vista.mostrar_error("Opción inválida.")
+            continue
+
+        try:
+            accion()
+        except (omdb_api.ErrorOmdb, historial.ErrorHistorial) as error:
+            vista.mostrar_error(str(error))
 
 
 if __name__ == "__main__":
